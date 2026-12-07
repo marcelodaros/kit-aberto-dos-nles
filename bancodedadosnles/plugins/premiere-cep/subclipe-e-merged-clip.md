@@ -620,6 +620,40 @@ Audio …" (`#32770`) por ~1 s → a sequência.
   (150,3→150; 234,26→234; 499,62→499) — observação, não regra (os trechos `-c copy` podem ter áudio e vídeo com inícios
   levemente diferentes).
 
+### 🆕 Multicâmera por ÁUDIO com gravações LONGAS e relógios diferentes — `confirmado` (2026-12-07, Premiere 26.0.2 en, macOS 27.2)
+Material real de programa conversado (77 min): três iPhones (app de câmera com TC, H.264/HEVC marcados `vfr`) e um
+gravador multicanal (WAV 5 canais, 44,1 kHz). Feito pelo piloto (menu pelo NOME + diálogo), sem a ponte.
+- ⛔⛔ **O sync por áudio aplica UM deslocamento por fonte; deriva de relógio NÃO é compensada.** Medido por correlação
+  (ffmpeg → 8 kHz, FFT, 5 pontos ao longo do programa): as câmeras andaram contra o WAV de forma LINEAR, 30,6 ppm
+  (3,3 q em 77 min) e 48,7 ppm (5,2 q) — esta numa câmera reencodada `vfr`. O Premiere escolheu o deslocamento de UM
+  trecho (numa das fontes, o do FIM: 1,8 q fora no começo). ⇒ Em gravação longa com gravadores diferentes, medir a
+  deriva no começo e no fim ANTES de criar a multicâmera.
+- ✅ Conserto medido: uma cópia do WAV no relógio das câmeras, `aresample=192000,asetrate=<192000×(1+deriva)>,
+  aresample=48000` (o `asetrate` só aceita INTEIRO; a 192 kHz o erro de arredondamento é 0,6 ppm ≈ 3 ms em 77 min; o
+  ffmpeg do Homebrew não tem soxr — "Requested resampling engine is unavailable"). Depois disso a deriva de duas
+  câmeras ficou < 0,2 q no programa inteiro, e a terceira com 1,9 q residual, centrada à mão (±1 q).
+- O Premiere bateu com a correlação externa dentro de 1 q nas quatro fontes (arredonda para quadro inteiro).
+- Diálogo (en): "Audio track channel" + Mix Down; **Audio › Sequence Settings "Camera 1" + Audio Channels Preset
+  "Mono"** ⇒ o WAV só de som entra nas trilhas A1…An, UMA por canal (`OrigChGrp` 0…n−1), e o som de cada câmera vem
+  depois (uma trilha por câmera). Nome livre: lista do nome › **Custom**. "Use Clip Names" nomeia os ângulos.
+  "Move source clips to Processed Clips bin" desmarcado: as fontes ficam onde estavam. O diálogo LEMBRA as opções.
+- ⚠️ A janela "Process Audio …" (progresso) só aparece uns 10 s depois do OK: espera que pare na primeira janela
+  ausente erra. 5 fontes de 77 min: ~65 s (M5 Pro).
+- A ordem dos ângulos saiu = a ordem ALFABÉTICA dos nomes na bin, que era também a ordem da seleção (clique +
+  Shift+clique): qual das duas manda, `pendente`. Contorno firme: prefixar os nomes (CAM1_…CAM4_) e reordenar a bin.
+- Gestos (Mac, 26.0.2): Return com um item selecionado na bin abre RENOMEAR; o Return que confirma pode reabrir o
+  renomear no item seguinte (Esc cancela sem mudar nada). O cabeçalho Name, clicado duas vezes, reordena a bin depois
+  de renomear. Na timeline, **Cmd+→ empurra 1 quadro** (padrão `cmd.timeline.nudge.right.one`; leve junto o áudio
+  ligado). "Open in Timeline" no menu de contexto do item abre a sequência de origem — com TODOS os clipes selecionados:
+  clique num vazio antes de selecionar um só.
+- Montar a multicâmera no template sem a ponte (mesmo dia, medido): **Option+clique** seleciona UM canal de um WAV
+  multicanal (os canais vêm LIGADOS; clique simples pegaria todos) → Delete apaga só ele; Sequence › Delete Tracks…
+  › "Delete Audio Tracks" + "All Empty Tracks" fecha os buracos (as trilhas sobem). Duplo clique no ícone carrega no
+  Source; o campo de TC do monitor aceita dígitos ("00001007") + Enter; I marca. Na timeline: clicar nos botões de
+  ORIGEM (coluna da esquerda) desliga as trilhas da fonte que não devem entrar; "." = Overwrite. Lido no .prproj: A1–A3
+  da timeline = `OrigChGrp` 0–2 da multicâmera (as trilhas dela em ordem). ⚠️ Fonte 24p numa sequência de 30 fps: o In
+  00:00:10:07 (10,292 s) virou 10,267 s — o ponto cai na grade de 30 da sequência.
+
 ### 🆕 No Mac, e o par do group clip do Avid — `confirmado` (2026-11-12, Premiere 26.0.2 pt-BR, macOS)
 Feito para comparar com o `GRUPO-MULTCAM` do MC (ver `protocolos/avb/sincronizacao-e-subclipes.md` §5): as MESMAS três
 fontes (`CAM A.mxf`, `CAM B.mxf`, `SOM-DIRETO.wav`, 23,976, 1572 quadros cada, todas TC 01:00:00:00), projeto

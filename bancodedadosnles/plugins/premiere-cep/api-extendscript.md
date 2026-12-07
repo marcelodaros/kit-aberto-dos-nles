@@ -844,3 +844,12 @@ entrou, o que já estava e o proxy). - **Recusa no meio do lote — `confirmado`
   `/Library/Application Support/Adobe/Common/Plug-ins/7.0/MediaCore/BlackmagicRawPremiereImporter.bundle` (+
   `BlackmagicRawPremiereSourceEffect.plugin`) — `confirmado` (presente neste Mac). Windows: `C:\Program Files\Adobe\Common\
   Plug-ins\7.0\MediaCore\` — `pendente`. ⇒ dá para saber ANTES de importar que um `.braw` vai ser recusado.
+
+### 🆕 Marcador de sequência SEM a ponte, pelo piloto (`confirmado`, 26.0.2 Mac, 2026-12-07, 6 de 6)
+Sem a extensão CEP instalada, o caminho que funcionou: clique no timecode do painel da timeline (vira campo
+selecionado) → digitar só os números (`00070901`) + Enter → menu **Markers › Add Marker** e **Markers › Edit Marker...**
+pelo NOME (System Events) → abre a janela **"Marker @ <TC>"** (o título confirma o tempo) com o Name já em foco.
+Duration: clique no número azul, digitar os números e confirmar com **Tab** (Enter aperta o OK). Comments aceita
+acentos, aspas e URL digitados. Cor: clique no quadrado. No `.prproj` sai `DVAMarker` com `mName`, `mComment`,
+`mStartTime` e `mDuration` exatos (conferido nos 6). Comentários de um .docx de revisão viram marcadores com duração
+casando o trecho comentado (âncoras `commentRangeStart/End`) com o tempo das palavras da transcrição.

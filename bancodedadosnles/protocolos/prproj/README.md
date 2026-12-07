@@ -34,6 +34,7 @@ O arquivo diz quem o escreveu, dentro do objeto `Project`:
 | [estruturas.md](estruturas.md), [escrita.md](escrita.md), [audio-adaptativo.md](audio-adaptativo.md) | Premiere Pro 2024/2025 (escrita validada no 25.6.5) |
 | [relink-e-geometria.md](relink-e-geometria.md) | Premiere Pro **2026 (26.0.2)** |
 | [relink-e-geometria.md](relink-e-geometria.md) §10 (leitura para o conform Premiere → Resolve) | Premiere Pro **26.0.2**, medido 2026-10-02/03 contra export e Resolve 21.1 |
+| [efeitos-do-mixer.md](efeitos-do-mixer.md) (Track Mixer: EQ, Dynamics, submix, master) | Premiere Pro **26.0.2**, macOS, 2026-11-25 |
 
 ## O grafo de objetos
 
