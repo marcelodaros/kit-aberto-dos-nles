@@ -530,6 +530,12 @@ Caso `03 CASOS/ATUALIZAR/U03` (AAF v01 → v02 da PRODA), DRTs do nosso writer g
 - Ajustes do projeto: `timelineFrameRateMismatchBehavior` (`resolve`), `imageRetimeInterpolation` (`nearest`),
   `timelinePlaybackFrameRate`, `timelineDropFrameTimecode`.
 
+> 🆕 **B01 no Resolve Studio 21.2.0.6, macOS 27.2.1 (Apple M5 Pro), 2026-11-25 — igual ao 21.1** (`confirmado`, 1×;
+> API externa, Python 3.9 do sistema; `resultados/B01_FORMATOS/resolve-21.2.0.6-darwin.json`): pool certo nos 6 perfis;
+> 25 stills e 5 renders ProRes com quadro e TC exatos (01:00:00:00); renders de ~0,7–1,3 s por timeline de 10 s. ⛔ O
+> mesmo L = R no render do XDCAM 8 mono; e também no OP-Atom (V01 agrupado com A01/A02 = 2 mono → os dois tons nos dois
+> lados) — o conserto do `SetAudioMapping` abaixo não foi remedido no 21.2 (`pendente`).
+
 ## 🆕 Laboratório de Mídia, caso B01 — Resolve Studio 21.1.0.14, macOS 15.6.1, 2026-10-06
 
 Mídia sintética que se identifica (código de barras do quadro e do TC, tom por canal, claque por segundo), em 6
@@ -1029,3 +1035,49 @@ religados à pasta onde estão os WAVs. Rótulo SEM extensão (`…/Glass And Wo
 a subpastas: chamar uma vez por pasta. ⚠️ Importar um segundo DRT no MESMO projeto reaproveita os clipes do pool que já
 existem (o mesmo identificador) em vez de criar os novos — teste de religação num projeto limpo. Confiança: `confirmado`.
 
+
+## 🆕 2026-12-07 — CorridorKey 2 (OFX) no Fusion pela API externa — Studio 21.2.1.7, macOS 27.2
+
+- O OFX `CorridorKey2.ofx.bundle` (2.0.0.216, em `/Library/OFX/Plugins`) aparece no Fusion como
+  `ofx.com.corridordigital.corridorkey2` ("CorridorKey 2.0"); achado por `fusion.GetRegList(1)` filtrando o nome.
+  `comp.AddTool("ofx.com.corridordigital.corridorkey2", -32768, -32768)` cria o nó sem diálogo (`confirmado`, 21 planos).
+- Entradas: `Source` (imagem), `AlphaHint` (máscara-guia opcional), `EffectMask`; saída `Output`. Controles por ID:
+  `useAlphaHint`, `hintTrust` (0,75), `modelHintTrust` (0,95), `useTimeAwareness`/`window` (exige o Render do
+  plugin, `processShot`), `despill`, `outputMode`, `cacheFolder`. Status em texto: `status`, `shotStatus`, `guideSource`.
+- ⭐ Em retrato contra pano verde (DNxHD 36 1080p24), os ajustes PADRÃO e SEM Alpha Hint nem Render deram o recorte
+  limpo no quadro conferido (still da página Color: 0 px verdes de fundo em 21 planos; os "verdes" que restaram eram
+  figurino). Confiança `confirmado` para esse material; outro tipo de plano (movimento, cabelo solto contra verde
+  sujo) = `hipotese`.
+- `MatteControl`: a entrada da máscara de lixo se chama **`Garbage.Matte`** (`ConnectInput("Garbage.Matte", mask)`);
+  `GarbageMatte` não existe e o `SetInput` num ID inexistente não dá erro. A montagem que funcionou (feita à mão pelo
+  editor e replicada pela API em 20 planos, conferida por still): `RectangleMask` com `Invert = 1` → `Garbage.Matte`.
+  ⚠️ A tentativa com o retângulo NÃO invertido e `Garbage.MaskInverted = 1` não cortou nada no still (nem com o
+  retângulo a 30%); causa não isolada (`hipotese`: o inverso da entrada não age como o `Invert` do nó).
+- Conferir pelo still da página Color (`OpenPage("color")` → `ExportCurrentFrameAsStill` → voltar): ACOMPANHA as
+  mudanças feitas pela API na composição (desligar o CorridorKey com `TOOLB_PassThrough` trouxe o verde de volta).
+  `SetCurrentTimecode` pegou nos 21 planos (1 s de pausa; lido de volta com `GetCurrentTimecode`).
+- `item.AddFusionComp()` num clipe sem composição devolve a comp com `MediaIn1`→`MediaOut1` do próprio clipe e aceita
+  `AddTool`/`ConnectInput` sem `LoadFusionCompByName` (21.2.1, 20 planos).
+
+### 🆕 2026-12-07 — Recorte (CorridorKey) entregue ao Avid: ProRes 4444 com alpha, clipe nativo SEM o retime, com handles — Studio 21.2.1.7, macOS
+
+- ⛔ Não há ajuste de render que ignore o retime (as chaves de `RenderSettings` no `.pyi` do 21.2: `AddFrameHandles`,
+  `UseFullExtents`, `RenderAtSourceResolution`, `ExportAlpha`, `AlphaMode` 0 = premultiplicado / 1 = straight; nada de
+  velocidade). ✅ O caminho medido: timeline NOVA com cada clipe a 100% (`AppendToTimeline` com `startFrame =
+  GetSourceStartFrame() − H`, `endFrame = GetSourceEndFrame() + H`, presos a 0 e a `Frames`) + a composição remontada
+  por `AddFusionComp`/`AddTool` copiando os valores dos nós do plano original → render `SetCurrentRenderMode(0)`,
+  `("mov","ProRes4444")`, `ExportAlpha True`, `AlphaMode 0`, `ExportAudio False`. A timeline original fica intocada.
+- Resultado (21 clipes, `confirmado` pelo ffprobe): `prores` perfil 4444, `yuva444p12le`, nº de quadros exato, e o
+  **TC de cada arquivo = TC da fonte + `startFrame`** (ou seja, o `GetSourceStartFrame` NÃO errou o quadro aqui, ao
+  contrário da ressalva de 2026-11 — a régua é o TC do arquivo). Nome = nome do clipe + sufixo numérico
+  (`…_CANON00960180.mov`), como no render clipe a clipe só pela API. As tarjas pretas da fonte saem com alpha 0.
+- Custo: CorridorKey ~1 quadro/s neste Mac (M5 Pro): 1.045 quadros em 959 s. `IsRenderingInProgress` + espera de 15 min
+  não bastou; conferir pelo `GetRenderJobStatus` (`Complete`, `TimeTakenToRenderInMs`).
+- ⚠️ **Conferir recorte pelo ALPHA do render, não pelo brilho do still**: roupa escura (< 20 de luma) passou por "fundo"
+  no still da página Color e escondeu um contato com a borda; a medida que responde é o alpha (`alphaextract`) na
+  coluna da borda da máscara (opaco = corte) e numa faixa de 50 px dentro dela (resto de estúdio × corpo: olhar a forma).
+- Re-render de clipes avulsos no modo clipe a clipe: um `AddRenderJob` por clipe com `SelectAllFrames False`,
+  `MarkIn = item.GetStart()`, `MarkOut = item.GetEnd() − 1` — sai só aquele clipe, com o MESMO nome (o sufixo é o TC de
+  entrada em quadros: 11:06:47:12 a 24 qps = 960180) e o mesmo TC; dá para substituir o arquivo antigo pelo nome
+  (`confirmado`, 3 clipes, 21.2.1.7). Alpha premultiplicado (`AlphaMode 0`) importado no Media Composer sem franja
+  (relato do editor, 2026-12-07; versão do MC não anotada).
